@@ -65,8 +65,8 @@ main.form{padding-bottom:140px}
 .ckl{flex:1;min-width:0;font-weight:700;font-size:1.05rem;margin:0;overflow-wrap:anywhere}
 .ckb{display:flex;gap:8px;flex:none}
 .ckb .ch{flex:none;width:auto;min-width:80px;min-height:46px;padding:0 10px;font-size:.98rem;border-radius:10px;aspect-ratio:auto}
-.ckb .ch.ok.on{background:var(--c,#15803D);color:#fff;border-color:var(--c,#15803D)}
-.ckb .ch.ko.on{background:#B91C1C;color:#fff;border-color:#B91C1C}
+.ckb .ch.ckok.on{background:var(--c,#15803D);color:#fff;border-color:var(--c,#15803D)}
+.ckb .ch.ckko.on{background:#B91C1C;color:#fff;border-color:#B91C1C}
 .dr{display:flex;align-items:stretch;gap:6px;background:#FFF7DB;border:2px solid #B7791F;border-left:10px solid var(--c);border-radius:14px;margin-bottom:10px;min-height:72px}
 .drb{flex:1;min-width:0;border:0;background:none;text-align:left;padding:12px;display:flex;flex-direction:column;justify-content:center;gap:2px;font:inherit;color:inherit}
 .drb b{font-size:1.15rem;overflow-wrap:anywhere}
@@ -463,7 +463,7 @@ function sBlock(f,key){
  const i=+key.slice(1),b=L.blocks[i];if(!b)return '';
  let h='<button type="button" class="btn wide" data-act="chkall" data-i="'+i+'" style="margin-bottom:14px">'+ico('check',24)+' Marcar todo '+esc(L.ok[0])+'</button>';
  h+=b.items.map((it,j)=>{const k='b'+i+'_'+j,v=(f.chk||{})[k];
-  return '<div class="ck"><div class="ckl">'+esc(it)+'</div><div class="ckb"><button type="button" class="ch ok'+(v==='ok'?' on':'')+'" data-act="chk" data-k="'+k+'" data-v="ok">'+esc(L.ok[0])+'</button><button type="button" class="ch ko'+(v==='ko'?' on':'')+'" data-act="chk" data-k="'+k+'" data-v="ko">'+esc(L.ok[1])+'</button></div></div>'}).join('');
+  return '<div class="ck"><div class="ckl">'+esc(it)+'</div><div class="ckb"><button type="button" class="ch ckok'+(v==='ok'?' on':'')+'" data-act="chk" data-k="'+k+'" data-v="ok">'+esc(L.ok[0])+'</button><button type="button" class="ch ckko'+(v==='ko'?' on':'')+'" data-act="chk" data-k="'+k+'" data-v="ko">'+esc(L.ok[1])+'</button></div></div>'}).join('');
  if(b.temp)h+=pickFld('tc','ficha.extra.temp','Temperatura','°C');
  h+='<div class="fld"><div class="lab">'+esc(b.obsLabel||'Observaciones')+'</div><textarea class="in ta" data-b="ficha.bobs.b'+i+'" lang="es" autocapitalize="sentences" placeholder="Escribe aquí si hace falta">'+esc((f.bobs||{})['b'+i]||'')+'</textarea></div>';
  return h;
