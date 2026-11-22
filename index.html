@@ -93,7 +93,10 @@ main.form{padding-bottom:140px}
 .inu{position:relative}
 .inu .in{padding-right:64px}
 .inu .u{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--mut)}
-.tm{display:grid;grid-template-columns:1fr auto;gap:10px}
+.tm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.in{min-width:0;max-width:100%;box-sizing:border-box}
+input[type=date].in,input[type=time].in{-webkit-appearance:none;appearance:none;display:block;text-align:center;line-height:58px}
+input[type=date].in::-webkit-date-and-time-value,input[type=time].in::-webkit-date-and-time-value{text-align:center;margin:0}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ch{min-height:64px;border:2px solid var(--ink);background:#fff;border-radius:14px;font-weight:700;font-size:1.15rem;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;text-align:center;line-height:1.15}
 .ch.on{background:var(--c);border-color:var(--c);color:#fff}
@@ -444,7 +447,8 @@ function sDatos(f){
  h+=timeFld('ficha.hora',f.flow==='lim'?'Hora de inicio':f.flow==='seg'?'Hora':'Hora de la toma de muestras');
  if(f.flow==='lim'||f.flow==='seg'){
   h+=txt('ficha.responsable','Persona de contacto',{ph:'Nombre y apellidos',cap:'words'});
-  if(f.flow==='lim')h+=txt('ficha.telefono','Teléfono',{type:'tel',mode:'tel',ph:'600 000 000'});
+  if(f.flow==='lim'){h+=txt('ficha.telefono','Teléfono',{type:'tel',mode:'tel',ph:'600 000 000'});
+   h+='<div class="grid2" style="margin:-6px 0 14px"><button type="button" class="btn" data-act="pastetel">'+ico('copy',22)+' Pegar teléfono</button>'+(('contacts' in navigator)&&('ContactsManager' in window)?'<button type="button" class="btn" data-act="pickcontact">'+ico('search',22)+' De mis contactos</button>':'')+'</div><p class="hint" style="margin-top:-6px">En Contactos, mantén pulsado el número y elige «Copiar»; luego toca «Pegar teléfono».</p>'}
  }
  return h+'<p class="hint">La fecha y la hora se rellenan solas; puedes cambiarlas.</p>';
 }
@@ -924,6 +928,11 @@ function resumeDraft(id){
 }
 const parseV=v=>v==='true'?true:v==='false'?false:v;
 const acts={
+ async pastetel(){let t='';try{t=await navigator.clipboard.readText()}catch(e){toast('No he podido leer lo copiado. Pega el número a mano en el campo.');return}
+  const n=String(t||'').replace(/[^0-9+ ]/g,'').replace(/\s+/g,' ').trim();
+  if(n.replace(/\D/g,'').length<6){toast('Lo copiado no parece un teléfono');return}
+  S.ficha.telefono=n;touchDraft();render(true);toast('Teléfono pegado')},
+ async pickcontact(){try{const r=await navigator.contacts.select(['name','tel'],{multiple:false});if(r&&r[0]){const c=r[0];if(c.tel&&c.tel[0])S.ficha.telefono=String(c.tel[0]).replace(/[^0-9+ ]/g,'').trim();if(c.name&&c.name[0]&&!String(S.ficha.responsable||'').trim())S.ficha.responsable=c.name[0];touchDraft();render(true)}}catch(e){}},
  new(el){startForm(newFicha(el.dataset.flow),0)},
  lista(el){const f=S.ficha,v=el.dataset.v;if(f.lista!==v){f.lista=v;f.chk={};f.bobs={};f.extra={temp:''}}saveDraft();render(true)},
  chk(el){const f=S.ficha,k=el.dataset.k,v=el.dataset.v;f.chk=f.chk||{};if(f.chk[k]===v)delete f.chk[k];else f.chk[k]=v;touchDraft();refresh()},
