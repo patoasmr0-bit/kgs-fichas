@@ -839,17 +839,20 @@ function makePDF(f){
   /* una sola hoja: bloques en dos columnas; la letra se ajusta sola */
   const LL=LISTAS[f.lista]||{ok:['Bien','Mal']};
   const bl=revRows(f),hgt=b=>b.rows.length+2+(b.obs?2:0),tot=bl.reduce((a,b)=>a+hgt(b),0);
-  let acc=0;const colOf=bl.map(b=>{const c=acc<tot/2?0:1;acc+=hgt(b);return c});
+  let cut=0,bestM=1e9;for(let k=0;k<=bl.length;k++){const a=bl.slice(0,k).reduce((x,b)=>x+hgt(b),0);const m=Math.max(a,tot-a);if(m<bestM){bestM=m;cut=k}}
+  const colOf=bl.map((b,i)=>i<cut?0:1);
   const y0=y,gap=6,colW=(W-2*M-gap)/2;
   const draw=(d,fs,real)=>{
    const ys=[y0,y0];
    bl.forEach((b,i)=>{
     const c=colOf[i],x=M+c*(colW+gap);
+    if(!real&&ys[c]>=1e9)return;
     const body=b.rows.map(r=>[ps(r[0]),{content:ps(r[1]),styles:{halign:'center',fontStyle:'bold',textColor:r[1]===LL.ok[1]?[185,28,28]:r[1]===LL.ok[0]?[21,128,61]:[110,120,135]}}]);
     if(b.obs)body.push([{content:ps(b.obsLabel+': '+b.obs),colSpan:2,styles:{fontStyle:'italic'}}]);
     const hh=['Elemento','Estado'].map((t,k)=>({content:t,styles:{fillColor:TT,textColor:D,fontStyle:'bold',halign:k?'center':'left',fontSize:fs-0.5}}));
-    d.autoTable({theme:'grid',startY:ys[c],margin:{top:ys[c],left:x,right:W-x-colW,bottom:14},tableWidth:colW,head:[[{content:ps(b.t),colSpan:2,styles:{fillColor:C,textColor:255,halign:'left',fontSize:fs+1,fontStyle:'bold'}}],hh],body,styles:{fontSize:fs,cellPadding:{top:1.2,bottom:1.2,left:1.6,right:1.6},lineColor:[200,208,220],lineWidth:0.2,textColor:[11,18,32],valign:'middle'},columnStyles:{1:{cellWidth:22}},didDrawPage:real?head:undefined});
+    d.autoTable({theme:'grid',startY:ys[c],margin:{top:y0,left:x,right:W-x-colW,bottom:14},tableWidth:colW,head:[[{content:ps(b.t),colSpan:2,styles:{fillColor:C,textColor:255,halign:'left',fontSize:fs+1,fontStyle:'bold'}}],hh],body,styles:{fontSize:fs,cellPadding:{top:1.2,bottom:1.2,left:1.6,right:1.6},lineColor:[200,208,220],lineWidth:0.2,textColor:[11,18,32],valign:'middle'},columnStyles:{1:{cellWidth:22}},didDrawPage:real?head:undefined});
     ys[c]=d.lastAutoTable.finalY+4;
+    if(!real&&d.getNumberOfPages()>1)ys[c]=1e9;
    });
    return Math.max(ys[0],ys[1]);
   };
