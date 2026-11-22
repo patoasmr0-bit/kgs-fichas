@@ -61,11 +61,11 @@ main.form{padding-bottom:140px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
 .tabs button{min-height:58px;border:2px solid var(--line);border-radius:14px;background:#fff;font:inherit;font-weight:700;font-size:.92rem;color:var(--ink);padding:6px 6px;line-height:1.15}
 .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.ck{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px}
-.ckl{font-weight:700;font-size:1.05rem;margin-bottom:8px;overflow-wrap:anywhere}
-.ckb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ckb .ch{min-height:56px}
-.ckb .ch.ok.on{background:#15803D;color:#fff;border-color:#15803D}
+.ck{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px 10px;margin-bottom:8px;min-height:60px}
+.ckl{flex:1;min-width:0;font-weight:700;font-size:1.05rem;margin:0;overflow-wrap:anywhere}
+.ckb{display:flex;gap:8px;flex:none}
+.ckb .ch{flex:none;width:auto;min-width:80px;min-height:46px;padding:0 10px;font-size:.98rem;border-radius:10px;aspect-ratio:auto}
+.ckb .ch.ok.on{background:var(--c,#15803D);color:#fff;border-color:var(--c,#15803D)}
 .ckb .ch.ko.on{background:#B91C1C;color:#fff;border-color:#B91C1C}
 .dr{display:flex;align-items:stretch;gap:6px;background:#FFF7DB;border:2px solid #B7791F;border-left:10px solid var(--c);border-radius:14px;margin-bottom:10px;min-height:72px}
 .drb{flex:1;min-width:0;border:0;background:none;text-align:left;padding:12px;display:flex;flex-direction:column;justify-content:center;gap:2px;font:inherit;color:inherit}
@@ -284,6 +284,8 @@ function revRows(f){
  });
 }
 const AGUA={acs:'Agua caliente sanitaria',afch:'Agua fría de consumo humano'};
+const useF=f=>{const l=f&&f.tipoInst==='lavadero';AGUA.acs=l?'Agua caliente':'Agua caliente sanitaria';AGUA.afch=l?'Agua fría':'Agua fría de consumo humano'};
+const ptDefs=f=>PTDEF[f.tipo].filter(d=>!(d[0]==='agua'&&f.flow==='lim'&&noAcu(f)));
 const ANL={leg:'Legionella',aer:'Aerobios',fe:'Hierro',ent:'Enterobacterias',lis:'Listeria'};
 const TRANSP={buena:'Buena',regular:'Regular',mala:'Mala'};
 const toN=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isNaN(n)?null:n};
@@ -461,7 +463,7 @@ function sBlock(f,key){
  const i=+key.slice(1),b=L.blocks[i];if(!b)return '';
  let h='<button type="button" class="btn wide" data-act="chkall" data-i="'+i+'" style="margin-bottom:14px">'+ico('check',24)+' Marcar todo '+esc(L.ok[0])+'</button>';
  h+=b.items.map((it,j)=>{const k='b'+i+'_'+j,v=(f.chk||{})[k];
-  return '<div class="ck"><div class="ckl">'+esc(it)+'</div><div class="ckb"><button type="button" class="ch ok'+(v==='ok'?' on':'')+'" data-act="chk" data-k="'+k+'" data-v="ok">'+(v==='ok'?ico('check',22):'')+esc(L.ok[0])+'</button><button type="button" class="ch ko'+(v==='ko'?' on':'')+'" data-act="chk" data-k="'+k+'" data-v="ko">'+(v==='ko'?ico('x',22):'')+esc(L.ok[1])+'</button></div></div>'}).join('');
+  return '<div class="ck"><div class="ckl">'+esc(it)+'</div><div class="ckb"><button type="button" class="ch ok'+(v==='ok'?' on':'')+'" data-act="chk" data-k="'+k+'" data-v="ok">'+esc(L.ok[0])+'</button><button type="button" class="ch ko'+(v==='ko'?' on':'')+'" data-act="chk" data-k="'+k+'" data-v="ko">'+esc(L.ok[1])+'</button></div></div>'}).join('');
  if(b.temp)h+=pickFld('tc','ficha.extra.temp','Temperatura','°C');
  h+='<div class="fld"><div class="lab">'+esc(b.obsLabel||'Observaciones')+'</div><textarea class="in ta" data-b="ficha.bobs.b'+i+'" lang="es" autocapitalize="sentences" placeholder="Escribe aquí si hace falta">'+esc((f.bobs||{})['b'+i]||'')+'</textarea></div>';
  return h;
@@ -494,15 +496,15 @@ function sAcu(f){
  if(f.acum===true)h+=grpCards(f,'acs',false,'acumulador');
  return h;
 }
-function ptChips(tipo,p){
- return PTDEF[tipo].filter(d=>d[0]!=='nom').map(d=>'<span><i>'+d[1]+'</i>'+esc(pv(d,p,true))+'</span>').join('');
+function ptChips(f,p){
+ return ptDefs(f).filter(d=>d[0]!=='nom').map(d=>'<span><i>'+d[1]+'</i>'+esc(pv(d,p,true))+'</span>').join('');
 }
 function sPts(f){
  if(!f.tipo)return '<div class="empty">Primero elige el tipo de trabajo.</div><button type="button" class="btn wide" data-act="goto" data-s="tipo">Elegir tipo</button>';
  let h='';
  if(!f.puntos.length)h+='<div class="empty">Todavía no hay puntos.<br>Toca «Añadir punto».</div>';
  f.puntos.forEach((p,i)=>{
-  h+='<div class="pc"><div class="pn">'+(i+1)+'</div><div class="pb"><b>'+esc(p.nom||'Sin nombre')+'</b><div class="vals">'+ptChips(f.tipo,p)+'</div></div><div class="pa"><button type="button" class="ib2" data-act="ptedit" data-i="'+i+'" aria-label="Editar punto '+(i+1)+'">'+ico('edit',24)+'</button><button type="button" class="ib2 bad" data-act="ptdel" data-i="'+i+'" aria-label="Borrar punto '+(i+1)+'">'+ico('trash',24)+'</button></div></div>';
+  h+='<div class="pc"><div class="pn">'+(i+1)+'</div><div class="pb"><b>'+esc(p.nom||'Sin nombre')+'</b><div class="vals">'+ptChips(f,p)+'</div></div><div class="pa"><button type="button" class="ib2" data-act="ptedit" data-i="'+i+'" aria-label="Editar punto '+(i+1)+'">'+ico('edit',24)+'</button><button type="button" class="ib2 bad" data-act="ptdel" data-i="'+i+'" aria-label="Borrar punto '+(i+1)+'">'+ico('trash',24)+'</button></div></div>';
  });
  return h+'<button type="button" class="btn pri wide" data-act="ptadd">'+ico('plus',26)+' Añadir punto</button>';
 }
@@ -556,6 +558,7 @@ function section(title,body,step,editable){
  return '<section class="sm"><div class="smh"><h3>'+title+'</h3>'+(editable?'<button type="button" class="lnk" data-act="goto" data-s="'+step+'">Editar</button>':'')+'</div>'+body+'</section>';
 }
 function summaryHTML(f,editable){
+ useF(f);
  const T=TIPOS[f.tipo];
  let h='';
  if(T)h+='<div class="sm" style="border-color:var(--c);background:var(--ct)"><b style="color:var(--cd);font-size:1.2rem">'+esc(fullTitle(f))+'</b></div>';
@@ -573,7 +576,7 @@ function summaryHTML(f,editable){
  let pts='';
  if(!f.puntos.length)pts='<p class="muted" style="margin:0">Sin puntos.</p>';
  else if(f.tipo)pts=f.puntos.map((p,i)=>{
-  const defs=PTDEF[f.tipo].filter(d=>d[0]!=='nom');
+  const defs=ptDefs(f).filter(d=>d[0]!=='nom');
   return '<div class="ptb"><div class="pth"><span class="pn">'+(i+1)+'</span>'+esc(p.nom||'Sin nombre')+'</div>'+kvHTML(defs.map(d=>[d[1],pv(d,p,true)]))+'</div>';
  }).join('');
  h+=section(ptsTitle(f),pts,'pts',editable);
@@ -581,6 +584,7 @@ function summaryHTML(f,editable){
  return h;
 }
 function textSummary(f){
+ useF(f);
  const T=TIPOS[f.tipo]||{full:'Ficha'};
  const L1=['KGS Soluciones - '+fullTitle(f),''];
  datosRows(f).forEach(r=>L1.push(r[0]+': '+r[1]));
@@ -595,7 +599,7 @@ function textSummary(f){
  }
  L1.push('');L1.push(f.flow==='lim'?'Mediciones:':'Puntos:');
  f.puntos.forEach((p,i)=>{
-  L1.push((i+1)+') '+(p.nom||'Sin nombre')+' - '+PTDEF[f.tipo].filter(d=>d[0]!=='nom').map(d=>d[1]+': '+pv(d,p,true)).join('; '));
+  L1.push((i+1)+') '+(p.nom||'Sin nombre')+' - '+ptDefs(f).filter(d=>d[0]!=='nom').map(d=>d[1]+': '+pv(d,p,true)).join('; '));
  });
  if(f.obs&&f.obs.trim()){L1.push('');L1.push('Observaciones: '+f.obs.trim())}
  L1.push('');L1.push('Técnico: Carlos Javier García (Dpto. Técnico)');
@@ -644,6 +648,7 @@ function vHome(){
  '</main>';
 }
 function vForm(){
+ useF(S.ficha);
  const f=S.ficha,steps=stepsOf(f),n=steps.length;
  if(S.step>n-1)S.step=n-1;
  const [key,title]=steps[S.step];
@@ -690,8 +695,8 @@ function vDone(){
 /* ========== hoja para editar un punto ========== */
 function aguaFld(){
  return '<div class="fld"><div class="lab">Tipo de agua</div><div class="grid2">'+
-  '<button type="button" class="ch'+(S.pt.agua==='acs'?' on':'')+'" data-act="set" data-b="pt.agua" data-v="acs">Agua caliente sanitaria</button>'+
-  '<button type="button" class="ch'+(S.pt.agua==='afch'?' on':'')+'" data-act="set" data-b="pt.agua" data-v="afch">Agua fría de consumo humano</button></div></div>';
+  '<button type="button" class="ch'+(S.pt.agua==='acs'?' on':'')+'" data-act="set" data-b="pt.agua" data-v="acs">'+AGUA.acs+'</button>'+
+  '<button type="button" class="ch'+(S.pt.agua==='afch'?' on':'')+'" data-act="set" data-b="pt.agua" data-v="afch">'+AGUA.afch+'</button></div></div>';
 }
 function anFld(){
  const sup=S.ficha.tipo==='superficies',opts=sup?ANS:ANO,a=S.pt.an||[],all=opts.every(k=>a.includes(k));
@@ -703,10 +708,11 @@ function transpFld(){
  return '<div class="fld"><div class="lab">Transparencia</div><div class="seg" style="grid-template-columns:repeat(3,1fr)">'+b('buena','Buena')+b('regular','Regular')+b('mala','Mala')+'</div></div>';
 }
 function sheetFields(){
+ useF(S.ficha);
  const t=S.ficha.tipo;let h='';
  if(t==='quimica'){
   h+=txt('pt.nom','Nombre del punto',{ph:'Ej.: Ducha habitación 12',cap:'sentences'});
-  h+=aguaFld();
+  if(!noAcu(S.ficha))h+=aguaFld();
   h+=timeFld('pt.hora','Hora de la medición');
   h+=pickFld('cl','pt.cli','Cloro inicial','ppm')+pickFld('ph','pt.ph','pH','')+pickFld('t','pt.temp','Temperatura','°C')+pickFld('cl','pt.clf','Cloro final','ppm');
  }else if(t==='termica'){
@@ -784,6 +790,7 @@ async function ensureLib(){
  if(!ok())throw new Error('PDF no disponible');
 }
 function makePDF(f){
+ useF(f);
  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4',compress:true});
  const T=TIPOS[f.tipo],C=hex(T.c),TT=hex(T.t),D=hex(T.d),W=210,M=14;
  const head=()=>{
@@ -810,7 +817,10 @@ function makePDF(f){
  const kv=(title,rows)=>{
   doc.autoTable({...base,startY:y,head:[[titleCell(title,2)]],body:rows.map(r=>[ps(r[0]),ps(r[1])]),columnStyles:{0:{fontStyle:'bold',cellWidth:60,fillColor:[240,243,247]}}});after();
  };
- kv('Datos generales',[['Tipo de trabajo',fullTitle(f)],...datosRows(f)]);
+ if(f.tipo==='revision'){
+  const lb={fontStyle:'bold',fillColor:[240,243,247]};
+  doc.autoTable({...base,startY:y,head:[[titleCell('Datos generales',4)]],body:[[{content:'Tipo de trabajo',styles:lb},{content:ps(fullTitle(f)),colSpan:3}],[{content:'Instalación',styles:lb},ps(f.instalacion||'-'),{content:'Fecha',styles:lb},ps(fmtDate(f.fecha))],[{content:'Hora',styles:lb},ps(f.hora||'-'),{content:'Persona de contacto',styles:lb},ps(f.responsable||'-')]],columnStyles:{0:{cellWidth:32},2:{cellWidth:40}},styles:{...base.styles,fontSize:9,cellPadding:1.6}});y=doc.lastAutoTable.finalY+5;
+ }else kv('Datos generales',[['Tipo de trabajo',fullTitle(f)],...datosRows(f)]);
  if(f.flow==='lim'){
   const grpTable=(title,on,arr,mat,noun)=>{
    if(on!==true||!(arr||[]).length){kv(title,[['¿Hay '+noun+'?',yn(on)]]);return}
@@ -826,15 +836,28 @@ function makePDF(f){
   if(!noAcu(f))grpTable('Acumuladores de agua caliente sanitaria',f.acum,f.acs,false,'acumulador');
  }
  if(f.tipo==='revision'){
+  /* una sola hoja: bloques en dos columnas; la letra se ajusta sola */
   const LL=LISTAS[f.lista]||{ok:['Bien','Mal']};
-  revRows(f).forEach(b=>{
-   const body=b.rows.map(r=>[ps(r[0]),{content:ps(r[1]),styles:{halign:'center',fontStyle:'bold',textColor:r[1]===LL.ok[1]?[185,28,28]:r[1]===LL.ok[0]?[21,128,61]:[110,120,135]}}]);
-   if(b.obs)body.push([{content:ps(b.obsLabel+': '+b.obs),colSpan:2,styles:{fontStyle:'italic'}}]);
-   const hh=['Elemento','Estado'].map((c,i)=>({content:c,styles:{fillColor:TT,textColor:D,fontStyle:'bold',halign:i?'center':'left',fontSize:9}}));
-   doc.autoTable({...base,startY:y,head:[[titleCell(b.t,2)],hh],body,styles:{...base.styles,fontSize:9,cellPadding:1.6},columnStyles:{1:{cellWidth:40}}});after();
-  });
+  const bl=revRows(f),hgt=b=>b.rows.length+2+(b.obs?2:0),tot=bl.reduce((a,b)=>a+hgt(b),0);
+  let acc=0;const colOf=bl.map(b=>{const c=acc<tot/2?0:1;acc+=hgt(b);return c});
+  const y0=y,gap=6,colW=(W-2*M-gap)/2;
+  const draw=(d,fs,real)=>{
+   const ys=[y0,y0];
+   bl.forEach((b,i)=>{
+    const c=colOf[i],x=M+c*(colW+gap);
+    const body=b.rows.map(r=>[ps(r[0]),{content:ps(r[1]),styles:{halign:'center',fontStyle:'bold',textColor:r[1]===LL.ok[1]?[185,28,28]:r[1]===LL.ok[0]?[21,128,61]:[110,120,135]}}]);
+    if(b.obs)body.push([{content:ps(b.obsLabel+': '+b.obs),colSpan:2,styles:{fontStyle:'italic'}}]);
+    const hh=['Elemento','Estado'].map((t,k)=>({content:t,styles:{fillColor:TT,textColor:D,fontStyle:'bold',halign:k?'center':'left',fontSize:fs-0.5}}));
+    d.autoTable({theme:'grid',startY:ys[c],margin:{top:ys[c],left:x,right:W-x-colW,bottom:14},tableWidth:colW,head:[[{content:ps(b.t),colSpan:2,styles:{fillColor:C,textColor:255,halign:'left',fontSize:fs+1,fontStyle:'bold'}}],hh],body,styles:{fontSize:fs,cellPadding:{top:1.2,bottom:1.2,left:1.6,right:1.6},lineColor:[200,208,220],lineWidth:0.2,textColor:[11,18,32],valign:'middle'},columnStyles:{1:{cellWidth:22}},didDrawPage:real?head:undefined});
+    ys[c]=d.lastAutoTable.finalY+4;
+   });
+   return Math.max(ys[0],ys[1]);
+  };
+  let fs=9.5;
+  for(;fs>5;fs-=0.5){const t=new jsPDF({unit:'mm',format:'a4'});const yy=draw(t,fs,false);if(t.getNumberOfPages()===1&&yy<=286)break}
+  draw(doc,fs,true);
  }else{
- const defs=PTDEF[f.tipo];
+ const defs=ptDefs(f);
  const cols=[['Nº','']].concat(defs.map(d=>[d[1],d[0]==='agua'?'':d[2]]));
  const leftK=k=>k==='nom'||k==='agua'||k==='an'||/^p[1-3]$/.test(k)||k==='ta';
  const headRow=cols.map((c,i)=>({content:ps(c[0]+(c[1]?'\n('+c[1]+')':'')),styles:{fillColor:TT,textColor:D,fontStyle:'bold',halign:i===0?'center':leftK(defs[i-1][0])?'left':'center',fontSize:8.5}}));
@@ -896,6 +919,7 @@ function csvAll(){
  const rows=[H];
  Object.values(fichas).sort((a,b)=>(a.fecha+(a.hora||'')).localeCompare(b.fecha+(b.hora||''))).forEach(f=>{
   const T=TIPOS[f.tipo]||{short:''};
+  useF(f);
   const lim=f.flow==='lim';
   const seg=f.flow==='seg';
   const baseR={ID:f.id,Trabajo:shortOf(f),'Instalación':f.instalacion,'Tipo de instalación':lim?instLabel(f):'',Fecha:fmtDate(f.fecha),Hora:f.hora,'Persona de contacto':(lim||seg)?f.responsable:'','Teléfono':lim?f.telefono:'',Observaciones:f.obs};
@@ -913,7 +937,7 @@ function csvAll(){
   const list=f.puntos.length?f.puntos:[null];
   list.forEach((p,i)=>{
    const r=Object.assign({},baseR);
-   if(p){r['Nº punto']=i+1;const m=MAP[f.tipo]||{};Object.keys(m).forEach(k=>{r[m[k]]=k==='agua'?(AGUA[p[k]]||''):k==='an'?(Array.isArray(p[k])?anLabel(p[k]).replace('—',''):''):k==='transp'?(TRANSP[p[k]]||p[k]):/^p[1-2]$/.test(k)?pv([k,'',''],p).replace(/^—$/,''):p[k]})}
+   if(p){r['Nº punto']=i+1;const m=MAP[f.tipo]||{};Object.keys(m).forEach(k=>{r[m[k]]=k==='agua'?((f.flow==='lim'&&noAcu(f))?'':(AGUA[p[k]]||'')):k==='an'?(Array.isArray(p[k])?anLabel(p[k]).replace('—',''):''):k==='transp'?(TRANSP[p[k]]||p[k]):/^p[1-2]$/.test(k)?pv([k,'',''],p).replace(/^—$/,''):p[k]})}
    rows.push(H.map(h=>q(r[h])));
   });
  });
