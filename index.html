@@ -688,7 +688,8 @@ function vDone(){
  '<button type="button" class="btn'+(ready?'':' off')+'" data-act="dlpdf">'+ico('dl',24)+' Descargar PDF</button>'+
  '<button type="button" class="btn" data-act="copy">'+ico('copy',24)+' Copiar resumen</button>'+
  '</div>'+
- '<button type="button" class="btn wide" style="margin-top:22px" data-act="home">Volver al inicio</button>'+
+ (f.tipo==='revision'&&S.fromSave?'<button type="button" class="btn pri wide" style="margin-top:22px" data-act="otralista" data-id="'+esc(f.id)+'">'+ico('check',24)+' Hacer otra lista en esta instalación</button><p class="hint center">Mantiene los datos de la instalación y pasa directo a elegir la lista.</p>':'')+
+ '<button type="button" class="btn wide" style="margin-top:14px" data-act="home">Volver al inicio</button>'+
  '</main>';
 }
 
@@ -961,6 +962,7 @@ const acts={
   S.ficha.telefono=n;touchDraft();render(true);toast('Teléfono pegado')},
  async pickcontact(){try{const r=await navigator.contacts.select(['name','tel'],{multiple:false});if(r&&r[0]){const c=r[0];if(c.tel&&c.tel[0])S.ficha.telefono=String(c.tel[0]).replace(/[^0-9+ ]/g,'').trim();if(c.name&&c.name[0]&&!String(S.ficha.responsable||'').trim())S.ficha.responsable=c.name[0];touchDraft();render(true)}}catch(e){}},
  new(el){startForm(newFicha(el.dataset.flow),0)},
+ otralista(el){const o=fichas[el.dataset.id];if(!o)return;const n=newFicha('seg');n.tipo='revision';['instalacion','fecha','hora','responsable','telefono'].forEach(k=>{n[k]=o[k]});S.pdf=null;S.pdfErr=false;startForm(n,stepsOf(n).findIndex(x=>x[0]==='lista'))},
  lista(el){const f=S.ficha,v=el.dataset.v;if(f.lista!==v){f.lista=v;f.chk={};f.bobs={};f.extra={temp:''}}saveDraft();render(true)},
  chk(el){const f=S.ficha,k=el.dataset.k,v=el.dataset.v;f.chk=f.chk||{};if(f.chk[k]===v)delete f.chk[k];else f.chk[k]=v;touchDraft();refresh()},
  chkall(el){const f=S.ficha,i=+el.dataset.i,b=LISTAS[f.lista].blocks[i];f.chk=f.chk||{};b.items.forEach((x,j)=>{f.chk['b'+i+'_'+j]='ok'});touchDraft();refresh()},
