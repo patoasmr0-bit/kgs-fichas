@@ -306,7 +306,7 @@ const PTDEF={
  legionella:[['nom','Punto de muestreo',''],['agua','Tipo de agua',''],['an','Análisis',''],['temp','Temperatura','°C'],['cl','Cloro','ppm'],['ph','pH','']],
  superficies:[['nom','Punto de toma',''],['an','Análisis','']],
  otras:[['nom','Punto de muestreo',''],['ta','Tipo de análisis',''],['p1','Parámetro 1',''],['p2','Parámetro 2','']],
- temperaturas:[['nom','Nombre del equipo',''],['marca','Marca',''],['ub','Ubicación',''],['t1','Temperatura 1','°C'],['t2','Temperatura 2','°C'],['t3','Temperatura 3','°C'],['t4','Temperatura 4','°C'],['t5','Temperatura 5','°C']],
+ temperaturas:[['nom','Equipo',''],['marca','Marca o modelo',''],['ub','Ubicación',''],['t1','Temperatura 1','°C'],['t2','Temperatura 2','°C'],['t3','Temperatura 3','°C'],['t4','Temperatura 4','°C'],['t5','Temperatura 5','°C']],
  piscina:[['nom','Vaso',''],['clL','Cloro libre','ppm'],['clR','Cloro residual','ppm'],['clT','Cloro total','ppm'],['ph','pH',''],['turb','Turbidez','UNF'],['transp','Transparencia',''],['cya','Ácido isocianúrico','mg/L']]
 };
 const L={cl:[],ph:[],t:[],tc:[]};
@@ -315,7 +315,7 @@ for(let i=1;i<=25;i++)L.cl.push((i/5).toFixed(1).replace('.',','));   /* 0,2 en 
 for(let i=11;i<=60;i++)L.cl.push((i/2).toFixed(1).replace('.',','));  /* 0,5 en 0,5 hasta 30,0 */
 for(let i=60;i<=90;i++)L.ph.push((i/10).toFixed(1).replace('.',','));
 for(let i=0;i<=80;i++)L.t.push(String(i));
-for(let i=-40;i<=200;i++)L.tc.push((i/2).toFixed(1).replace('.',','));  /* -20,0 a 100,0 de 0,5 en 0,5 */
+for(let i=-40;i<=240;i++)L.tc.push((i/2).toFixed(1).replace('.',','));  /* -20,0 a 120,0 de 0,5 en 0,5 */
 const LU={cl:' ppm',ph:'',t:' °C',tc:' °C'};
 const LDEF={cl:'1,0',ph:'7,0',t:'20',tc:'4,0'};
 
@@ -721,9 +721,9 @@ function sheetFields(){
   h+=timeFld('pt.hora','Hora de la medición');
   h+=pickFld('t','pt.ti','Temperatura inicial','°C')+pickFld('t','pt.tf','Temperatura final','°C');
  }else if(t==='temperaturas'){
-  h+=txt('pt.nom','Nombre del equipo',{ph:'Ej.: Cámara frigorífica 1',cap:'sentences'});
-  h+=txt('pt.marca','Marca del equipo',{ph:'Ej.: Edesa',cap:'words'});
-  h+=txt('pt.ub','Ubicación del equipo',{ph:'Ej.: Cocina',cap:'sentences'});
+  h+=txt('pt.nom','Equipo',{ph:'Ej.: Refrigerador',cap:'sentences'});
+  h+=txt('pt.marca','Marca o modelo',{ph:'Ej.: Edesa 320',cap:'words'});
+  h+=txt('pt.ub','Ubicación',{ph:'Ej.: Cocina',cap:'sentences'});
   for(let k=1;k<=5;k++)h+=pickFld('tc','pt.t'+k,'Temperatura '+k,'°C');
  }else if(t==='legionella'){
   h+=txt('pt.nom','Punto de muestreo',{ph:'Ej.: Retorno ACS',cap:'sentences'});
