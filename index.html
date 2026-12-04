@@ -790,7 +790,7 @@ async function ensureLib(){
  await libP;
  if(!ok())throw new Error('PDF no disponible');
 }
-function makePDF(f){
+function makePDF1(f,sc){
  useF(f);
  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4',compress:true});
  const T=TIPOS[f.tipo],C=hex(T.c),TT=hex(T.t),D=hex(T.d),W=210,M=14;
@@ -812,9 +812,9 @@ function makePDF(f){
  doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(60,70,85);
  doc.text(doc.splitTextToSize(ps((f.instalacion||'Sin nombre')+'  ·  '+fmtDate(f.fecha)),W-2*M)[0],M,49.5);
  let y=55;
- const base={theme:'grid',margin:{top:40,left:M,right:M,bottom:18},styles:{fontSize:9.5,cellPadding:2.2,lineColor:[200,208,220],lineWidth:0.2,textColor:[11,18,32],valign:'middle'},didDrawPage:head};
- const titleCell=(t,n)=>({content:ps(t),colSpan:n,styles:{fillColor:C,textColor:255,halign:'left',fontSize:10.5,fontStyle:'bold'}});
- const after=()=>{y=doc.lastAutoTable.finalY+7};
+ const base={theme:'grid',margin:{top:40,left:M,right:M,bottom:18},styles:{fontSize:9.5*sc,cellPadding:2.2*sc,lineColor:[200,208,220],lineWidth:0.2,textColor:[11,18,32],valign:'middle'},didDrawPage:head};
+ const titleCell=(t,n)=>({content:ps(t),colSpan:n,styles:{fillColor:C,textColor:255,halign:'left',fontSize:10.5*sc,fontStyle:'bold'}});
+ const after=()=>{y=doc.lastAutoTable.finalY+7*sc};
  const kv=(title,rows)=>{
   doc.autoTable({...base,startY:y,head:[[titleCell(title,2)]],body:rows.map(r=>[ps(r[0]),ps(r[1])]),columnStyles:{0:{fontStyle:'bold',cellWidth:60,fillColor:[240,243,247]}}});after();
  };
@@ -827,7 +827,7 @@ function makePDF(f){
    if(on!==true||!(arr||[]).length){kv(title,[['¿Hay '+noun+'?',yn(on)]]);return}
    const cols=['Grupo','Cantidad','Capacidad (L)','Ubicación'].concat(mat?['Material']:[]).concat(['¿Limpieza?']);
    const leftC=i=>i===3||(mat&&i===4);
-   const hr=cols.map((c,i)=>({content:c,styles:{fillColor:TT,textColor:D,fontStyle:'bold',halign:leftC(i)?'left':'center',fontSize:9}}));
+   const hr=cols.map((c,i)=>({content:c,styles:{fillColor:TT,textColor:D,fontStyle:'bold',halign:leftC(i)?'left':'center',fontSize:9*sc}}));
    const bd=arr.map((g,i)=>[String(i+1),String(g.cant||1),ps(g.cap||'-'),ps(String(g.ub||'').trim()||'-')].concat(mat?[ps(g.material||'-')]:[]).concat([ps(yn(g.limpieza))]));
    const cs={0:{cellWidth:16,halign:'center'},1:{halign:'center'},2:{halign:'center'}};
    cs[cols.length-1]={halign:'center'};
@@ -864,11 +864,11 @@ function makePDF(f){
  const defs=ptDefs(f);
  const cols=[['Nº','']].concat(defs.map(d=>[d[1],d[0]==='agua'?'':d[2]]));
  const leftK=k=>k==='nom'||k==='agua'||k==='an'||/^p[1-3]$/.test(k)||k==='ta';
- const headRow=cols.map((c,i)=>({content:ps(c[0]+(c[1]?'\n('+c[1]+')':'')),styles:{fillColor:TT,textColor:D,fontStyle:'bold',halign:i===0?'center':leftK(defs[i-1][0])?'left':'center',fontSize:8.5}}));
+ const headRow=cols.map((c,i)=>({content:ps(c[0]+(c[1]?'\n('+c[1]+')':'')),styles:{fillColor:TT,textColor:D,fontStyle:'bold',halign:i===0?'center':leftK(defs[i-1][0])?'left':'center',fontSize:8.5*sc}}));
  const body=f.puntos.map((p,i)=>[String(i+1)].concat(defs.map(d=>ps(pv(d,p,false)))));
  const cs={0:{cellWidth:9,halign:'center'}};
  defs.forEach((d,i)=>{if(!leftK(d[0]))cs[i+1]={halign:'center'}});
- doc.autoTable({...base,startY:y,head:[[titleCell(ptsTitle(f),cols.length)],headRow],body,columnStyles:cs,styles:{...base.styles,fontSize:f.tipo==='piscina'?8.5:9.5,cellPadding:f.tipo==='piscina'?1.8:2.2}});after();
+ doc.autoTable({...base,startY:y,head:[[titleCell(ptsTitle(f),cols.length)],headRow],body,columnStyles:cs,styles:{...base.styles,fontSize:(f.tipo==='piscina'?8.5:9.5)*sc,cellPadding:(f.tipo==='piscina'?1.8:2.2)*sc}});after();
  doc.autoTable({...base,startY:y,head:[[titleCell('Observaciones',1)]],body:[[ps(f.obs&&f.obs.trim()?f.obs.trim():'Sin observaciones.')]]});
  }
  const n=doc.getNumberOfPages(),stamp=fmtDate(todayISO())+' '+nowHM();
@@ -877,6 +877,12 @@ function makePDF(f){
   doc.text('KGS Soluciones  ·  Nº ROESB 1393-CV  ·  Informe generado el '+stamp,M,289);
   doc.text('Página '+i+' de '+n,W-M,289,{align:'right'});
  }
+ return doc;
+}
+/* todo el informe en una sola hoja: si no cabe, reduce letra y espacios hasta que quepa */
+function makePDF(f){
+ let doc;
+ for(let sc=1;sc>=0.3;sc=Math.round((sc-0.04)*100)/100){doc=makePDF1(f,sc);if(doc.getNumberOfPages()===1)break}
  return doc.output('blob');
 }
 async function genPDF(f){
