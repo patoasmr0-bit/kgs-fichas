@@ -91,6 +91,10 @@ main.form{padding-bottom:140px}
 .in:focus{outline:3px solid var(--c);outline-offset:1px;border-color:var(--c)}
 .in.ta{height:auto;min-height:220px;padding:14px;line-height:1.4;resize:vertical}
 .inu{position:relative}
+.mgrid{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;margin-top:6px}
+.mgrid b{text-align:center;font-size:15px}
+.mgrid .ml{font-weight:700;padding-right:6px}
+.mgrid .in{text-align:center;padding:12px 6px;font-size:18px}
 .inu .in{padding-right:64px}
 .inu .u{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--mut)}
 .tm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
@@ -306,7 +310,7 @@ const PTDEF={
  legionella:[['nom','Punto de muestreo',''],['agua','Tipo de agua',''],['an','Análisis',''],['temp','Temperatura','°C'],['cl','Cloro','ppm'],['ph','pH','']],
  superficies:[['nom','Punto de toma',''],['an','Análisis','']],
  otras:[['nom','Punto de muestreo',''],['ta','Tipo de análisis',''],['p1','Parámetro 1',''],['p2','Parámetro 2','']],
- temperaturas:[['nom','Nombre del equipo',''],['marca','Marca',''],['ub','Ubicación',''],['t1','Temperatura 1','°C'],['t2','Temperatura 2','°C'],['t3','Temperatura 3','°C'],['t4','Temperatura 4','°C'],['t5','Temperatura 5','°C']],
+ temperaturas:[['nom','Equipo',''],['marca','Marca y modelo',''],['ub','Ubicación',''],['m1','Medición 1 (Equipo / Patrón)','°C'],['m2','Medición 2 (Equipo / Patrón)','°C'],['m3','Medición 3 (Equipo / Patrón)','°C'],['m4','Medición 4 (Equipo / Patrón)','°C'],['m5','Medición 5 (Equipo / Patrón)','°C']],
  piscina:[['nom','Vaso',''],['clL','Cloro libre','ppm'],['clR','Cloro residual','ppm'],['clT','Cloro total','ppm'],['ph','pH',''],['turb','Turbidez','UNF'],['transp','Transparencia',''],['cya','Ácido isocianúrico','mg/L']]
 };
 const L={cl:[],ph:[],t:[],tc:[]};
@@ -340,7 +344,7 @@ function normF(f){
   if(!Array.isArray(f.acs)){f.acs=[];if(f.acum===true&&f.ac)f.acs.push({cant:f.ac.cant||1,cap:f.ac.cap||'',limpieza:f.ac.limpieza==null?null:f.ac.limpieza});delete f.ac}
  }
  if(f.flow==='seg'){
-  if(f.tipo==='temperaturas'&&Array.isArray(f.puntos))f.puntos.forEach(p=>{if(p.t1==null&&p.tc!=null&&p.tc!==''){p.t1=p.tc}['marca','ub','t1','t2','t3','t4','t5'].forEach(k=>{if(p[k]==null)p[k]=''})});
+  if(f.tipo==='temperaturas'&&Array.isArray(f.puntos))f.puntos.forEach(p=>{if(p.e1==null&&p.tc!=null&&p.tc!=='')p.e1=p.tc;for(let k=1;k<=5;k++){if(p['e'+k]==null)p['e'+k]=p['t'+k]!=null?p['t'+k]:'';if(p['p'+k]==null)p['p'+k]=''}['marca','ub'].forEach(k=>{if(p[k]==null)p[k]=''})});
   if(f.tipo==='revision'&&!f.lista&&Array.isArray(f.listas)&&f.listas.length){/* ficha hecha con el modelo de 4 listas: se queda con la primera lista */
    const ks=Object.keys(f.chk||{}),lk=f.listas.find(k=>ks.some(x=>x.indexOf(k+'_')===0))||f.listas[0],pf=lk+'_',nc={},nb={};
    ks.forEach(k=>{if(k.indexOf(pf)===0)nc[k.slice(pf.length)]=f.chk[k]});Object.keys(f.bobs||{}).forEach(k=>{if(k.indexOf(pf)===0)nb[k.slice(pf.length)]=f.bobs[k]});
@@ -349,7 +353,7 @@ function normF(f){
  return f;
 }
 function newPunto(tipo){
- if(tipo==='temperaturas')return{nom:'',marca:'',ub:'',t1:'',t2:'',t3:'',t4:'',t5:''};
+ if(tipo==='temperaturas')return{nom:'',marca:'',ub:'',e1:'',e2:'',e3:'',e4:'',e5:'',p1:'',p2:'',p3:'',p4:'',p5:''};
  if(tipo==='quimica')return{nom:'',agua:null,hora:nowHM(),cli:'',clf:'',ph:'',temp:''};
  if(tipo==='termica')return{nom:'',hora:nowHM(),ti:'',tf:''};
  if(tipo==='legionella')return{nom:'',agua:null,an:['leg'],temp:'',cl:'',ph:''};
@@ -536,6 +540,7 @@ function pv(d,p,withUnit){
  if(k==='agua')return AGUA[v]||'—';
  if(k==='an')return anLabel(v);
  if(/^p[1-2]$/.test(k)){const n=String(p[k+'n']||'').trim(),w=String(p[k+'v']||'').trim();return !n&&!w?'—':(n||'Parámetro')+': '+(w||'—')}
+ if(/^m[1-5]$/.test(k)){const e=String(p['e'+k[1]]||'').trim(),q=String(p['p'+k[1]]||'').trim();return !e&&!q?'—':(e||'—')+' / '+(q||'—')+(withUnit?' °C':'')}
  if(k==='transp')return TRANSP[v]||(v==null||v===''?'—':String(v));
  if(v==null||v==='')return '—';
  return withUnit&&unit?v+' '+unit:String(v);
@@ -721,10 +726,12 @@ function sheetFields(){
   h+=timeFld('pt.hora','Hora de la medición');
   h+=pickFld('t','pt.ti','Temperatura inicial','°C')+pickFld('t','pt.tf','Temperatura final','°C');
  }else if(t==='temperaturas'){
-  h+=txt('pt.nom','Nombre del equipo',{ph:'Ej.: Cámara frigorífica 1',cap:'sentences'});
-  h+=txt('pt.marca','Marca del equipo',{ph:'Ej.: Edesa',cap:'words'});
-  h+=txt('pt.ub','Ubicación del equipo',{ph:'Ej.: Cocina',cap:'sentences'});
-  for(let k=1;k<=5;k++)h+=pickFld('tc','pt.t'+k,'Temperatura '+k,'°C');
+  h+=txt('pt.nom','Equipo',{ph:'Ej.: Cámara frigorífica 1',cap:'sentences'});
+  h+=txt('pt.marca','Marca y modelo',{ph:'Ej.: Testo 104-IR',cap:'words'});
+  h+=txt('pt.ub','Ubicación',{ph:'Ej.: Cocina principal',cap:'sentences'});
+  h+='<div class="fld"><div class="lab">Mediciones de temperatura <span class="un">(°C)</span></div><div class="mgrid"><span></span><b>Equipo (°C)</b><b>Patrón (°C)</b>';
+  for(let k=1;k<=5;k++)h+='<span class="ml">Punto '+k+'</span>'+['e','p'].map(q=>'<input class="in" type="text" inputmode="text" data-tdec data-b="pt.'+q+k+'" value="'+esc(get('pt.'+q+k)||'')+'" placeholder="0,0" autocomplete="off" enterkeyhint="done" aria-label="'+(q==='e'?'Equipo':'Patrón')+' punto '+k+'">').join('');
+  h+='</div></div>';
  }else if(t==='legionella'){
   h+=txt('pt.nom','Punto de muestreo',{ph:'Ej.: Retorno ACS',cap:'sentences'});
   h+=aguaFld()+anFld();
@@ -922,7 +929,7 @@ function csvAll(){
   legionella:{nom:'Punto',agua:'Tipo de agua',an:'Análisis',temp:'Temperatura (°C)',cl:'Cloro (ppm)',ph:'pH'},
   superficies:{nom:'Punto',an:'Análisis'},
   otras:{nom:'Punto',ta:'Análisis',p1:'Parámetro 1',p2:'Parámetro 2'},
-  temperaturas:{nom:'Equipo',marca:'Marca',ub:'Ubicación',t1:'Temperatura 1 (°C)',t2:'Temperatura 2 (°C)',t3:'Temperatura 3 (°C)',t4:'Temperatura 4 (°C)',t5:'Temperatura 5 (°C)'},
+  temperaturas:{nom:'Equipo',marca:'Marca y modelo',ub:'Ubicación',e1:'Equipo punto 1 (°C)',p1:'Patrón punto 1 (°C)',e2:'Equipo punto 2 (°C)',p2:'Patrón punto 2 (°C)',e3:'Equipo punto 3 (°C)',p3:'Patrón punto 3 (°C)',e4:'Equipo punto 4 (°C)',p4:'Patrón punto 4 (°C)',e5:'Equipo punto 5 (°C)',p5:'Patrón punto 5 (°C)'},
   piscina:{nom:'Punto',clL:'Cloro libre (ppm)',clR:'Cloro residual (ppm)',clT:'Cloro total (ppm)',ph:'pH',turb:'Turbidez (UNF)',transp:'Transparencia',cya:'Ácido isocianúrico (mg/L)'}
  };
  const q=v=>{v=String(v==null?'':v);return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -1083,6 +1090,11 @@ function onField(e){
  let v=t.value;
  if('dec' in t.dataset){
   v=v.replace(/\./g,',').replace(/[^0-9,]/g,'');
+  const i=v.indexOf(',');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/,/g,'');
+  if(v!==t.value)t.value=v;
+ }
+ if('tdec' in t.dataset){
+  v=v.replace(/[\u2212\u2013]/g,'-').replace(/\./g,',').replace(/[^0-9,-]/g,'').replace(/(?!^)-/g,'');
   const i=v.indexOf(',');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/,/g,'');
   if(v!==t.value)t.value=v;
  }
